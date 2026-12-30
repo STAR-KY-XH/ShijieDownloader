@@ -15,3 +15,6 @@ DafeiyuTube/thumb_tmp.jpg
 DafeiyuTube/ui.cfg
 DafeiyuTube/tools/
 DafeiyuTube/Shijie.exe
+# Generated copies from the local build; source notices remain tracked at repo root.
+DafeiyuTube/LICENSE
+DafeiyuTube/THIRD_PARTY_NOTICES.md

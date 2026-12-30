@@ -44,9 +44,17 @@ static class Launcher
         }
         catch { }
 
-        ProcessStartInfo psi = new ProcessStartInfo(target);
-        psi.WorkingDirectory = Path.GetDirectoryName(target);
-        psi.UseShellExecute = true;
-        Process.Start(psi);
+        try
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(target);
+            psi.WorkingDirectory = Path.GetDirectoryName(target);
+            psi.UseShellExecute = true;
+            Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("无法启动视界下载器。请确认已完整解压到当前用户可读取的目录，且运行依赖齐全。\r\n错误类型：" + ex.GetType().Name,
+                "视界下载器", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 }

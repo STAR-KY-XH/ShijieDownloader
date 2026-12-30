@@ -4,8 +4,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- 默认以管理员身份启动：避免受限环境下 explorer/写目录被拒 -->
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <!-- Run with the current user permissions; no automatic elevation. -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>
