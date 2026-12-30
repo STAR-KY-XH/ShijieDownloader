@@ -301,11 +301,12 @@ namespace Shijie
         static void ComboDraw(object sender, DrawItemEventArgs e)
         {
             ComboBox cb = (ComboBox)sender;
-            using (SolidBrush bg = new SolidBrush(cb.BackColor)) e.Graphics.FillRectangle(bg, e.Bounds);
-            if (e.Index < 0 || e.Index >= cb.Items.Count) return;
             bool sel = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            using (SolidBrush bg = new SolidBrush(sel ? Theme.AccentDeep : cb.BackColor)) e.Graphics.FillRectangle(bg, e.Bounds);
+            if (e.Index < 0 || e.Index >= cb.Items.Count) return;
             using (SolidBrush fg = new SolidBrush(sel ? Color.White : Text))
                 e.Graphics.DrawString(cb.Items[e.Index].ToString(), cb.Font, fg, e.Bounds.X + 4, e.Bounds.Y + (e.Bounds.Height - cb.Font.Height) / 2);
+            e.DrawFocusRectangle();
         }
 
         public static void Apply(Control c)
@@ -489,6 +490,8 @@ namespace Shijie
         protected override void OnMouseDown(MouseEventArgs mevent) { down = true; Invalidate(); base.OnMouseDown(mevent); }
         protected override void OnMouseUp(MouseEventArgs mevent) { down = false; Invalidate(); base.OnMouseUp(mevent); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -501,8 +504,8 @@ namespace Shijie
             {
                 if (Primary && on)
                 {
-                    Color c1 = down ? Theme.AccentDeep : (hover ? Color.FromArgb(98, 174, 255) : Theme.Accent);
-                    Color c2 = hover ? Color.FromArgb(142, 112, 255) : Theme.Accent2;
+                    Color c1 = down ? Theme.AccentDeep : (hover ? Color.FromArgb(35, 104, 182) : Color.FromArgb(32, 94, 164));
+                    Color c2 = hover ? Color.FromArgb(96, 65, 196) : Color.FromArgb(83, 52, 174);
                     using (LinearGradientBrush br = new LinearGradientBrush(new Rectangle(0, 0, r.Width, r.Height), c1, c2, LinearGradientMode.Horizontal))
                         g.FillPath(br, gp);
                 }
@@ -519,6 +522,12 @@ namespace Shijie
             }
             Color fg = !on ? Color.FromArgb(92, 106, 126) : (Primary ? Color.White : Theme.Text);
             TextRenderer.DrawText(g, Text, Font, r, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            if (Focused && Width > 8 && Height > 8)
+                using (Pen focus = new Pen(Color.White))
+                {
+                    focus.DashStyle = DashStyle.Dot;
+                    g.DrawRectangle(focus, Rectangle.Inflate(r, -3, -3));
+                }
         }
     }
 
@@ -619,6 +628,11 @@ namespace Shijie
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Theme.Bg;
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
+            AccessibleName = "窗口操作";
+            AccessibleDescription = "按 Enter 或空格打开窗口操作菜单";
+            AccessibleRole = AccessibleRole.ToolBar;
         }
 
         int hoverBtn = -1;
@@ -629,6 +643,45 @@ namespace Shijie
         public ContextMenuStrip BgMenu;   // 右键：背景强度 / 清除 / 换图
         const int BtnW = 44;
         const int BtnH = 30;
+        ContextMenuStrip windowActions;
+
+        protected override bool IsInputKey(Keys keyData)
+        {
+            Keys code = keyData & Keys.KeyCode;
+            return code == Keys.Enter || code == Keys.Space || base.IsInputKey(keyData);
+        }
+
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)
+            {
+                Form form = FindForm();
+                if (form != null)
+                {
+                    if (windowActions == null)
+                    {
+                        windowActions = new ContextMenuStrip();
+                        windowActions.Items.Add("最小化", null, delegate { form.WindowState = FormWindowState.Minimized; });
+                        windowActions.Items.Add("最大化 / 还原", null, delegate { form.WindowState = form.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; });
+                        windowActions.Items.Add("设置背景", null, delegate { if (PickBgHandler != null) PickBgHandler(); });
+                        windowActions.Items.Add("关闭窗口", null, delegate { form.Close(); });
+                    }
+                    windowActions.Show(this, new Point(Math.Max(0, Width - 160), Height));
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && windowActions != null) windowActions.Dispose();
+            base.Dispose(disposing);
+        }
 
         Rectangle BtnRect(int i)
         {
@@ -784,7 +837,12 @@ namespace Shijie
                     g.DrawString(bgLabel, ChipFont, bt, bgRect.Left + 12, bgRect.Top + (24 - bfs.Height) / 2);
             }
             else bgRect = Rectangle.Empty;
-
+            if (Focused && Width > 8 && Height > 8)
+                using (Pen focus = new Pen(Color.White))
+                {
+                    focus.DashStyle = DashStyle.Dot;
+                    g.DrawRectangle(focus, 3, 3, Width - 7, Height - 7);
+                }
         }
     }
     // 勾选框：WinForms 原生 CheckBox 在深色 + 透明底的组合下画的是个纯白方块（选中和未选
@@ -801,6 +859,7 @@ namespace Shijie
             {
                 if (_checked == value) return;
                 _checked = value;
+                AccessibleDescription = _checked ? "已选中" : "未选中";
                 Invalidate();
                 EventHandler h = CheckedChanged;
                 if (h != null) h(this, EventArgs.Empty);
@@ -817,11 +876,18 @@ namespace Shijie
             ForeColor = Theme.Text;
             Cursor = Cursors.Hand;
             Font = new Font("Microsoft YaHei UI", 9F);
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
+            AccessibleRole = AccessibleRole.CheckButton;
+            AccessibleDescription = "未选中";
         }
 
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); AccessibleName = Text; Invalidate(); }
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnClick(EventArgs e) { Checked = !Checked; base.OnClick(e); }
+        protected override void OnClick(EventArgs e) { if (CanFocus) Focus(); Checked = !Checked; base.OnClick(e); }
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Space) { Checked = !Checked; e.Handled = true; }
@@ -864,6 +930,12 @@ namespace Shijie
             Rectangle tr = new Rectangle(size + 7, 0, Width - size - 7, Height);
             TextRenderer.DrawText(g, Text, Font, tr, Enabled ? ForeColor : Theme.TextDim,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            if (Focused && Width > 8 && Height > 8)
+                using (Pen focus = new Pen(Color.White))
+                {
+                    focus.DashStyle = DashStyle.Dot;
+                    g.DrawRectangle(focus, 2, 2, Width - 5, Height - 5);
+                }
         }
     }
 
@@ -1181,10 +1253,52 @@ namespace Shijie
         }
     }
 
+    internal static class LocalStateFiles
+    {
+        // Publish from a unique temporary file beside the target. Never delete
+        // the last good target as a fallback when replacement fails.
+        internal static void WriteAtomically(string path, string text, Encoding encoding)
+        {
+            string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            bool created = false;
+            try
+            {
+                using (FileStream stream = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    created = true;
+                    using (StreamWriter writer = new StreamWriter(stream, encoding))
+                    {
+                        writer.Write(text);
+                        writer.Flush();
+                        stream.Flush(true);
+                    }
+                }
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
+            }
+            finally
+            {
+                if (created)
+                {
+                    try { File.Delete(tmp); }
+                    catch (Exception ex) { Report("清理临时状态文件", ex); }
+                }
+            }
+        }
+
+        internal static void Report(string operation, Exception error)
+        {
+            string message = operation + "失败: " + error.GetType().Name;
+            Trace.TraceError(message);
+            Program.FileLog(message);
+        }
+    }
+
     internal static class DownloadHistory
     {
         static readonly object sync = new object();
         static List<DownloadHistoryEntry> entries;
+        static bool historyWritable = true;
         static readonly Dictionary<string, string> localIndex = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         static readonly string[] MediaExts = { ".mp4", ".mkv", ".webm", ".mp3", ".m4a", ".flv", ".mov", ".avi", ".ts", ".wav", ".ogg" };
 
@@ -1203,14 +1317,20 @@ namespace Shijie
             entries = new List<DownloadHistoryEntry>();
             try
             {
-                string path = HistoryPath;
-                if (!File.Exists(path)) return;
-                string text = File.ReadAllText(path, Encoding.UTF8);
-                if (text.Trim().Length == 0) return;
+                string text = File.ReadAllText(HistoryPath, new UTF8Encoding(false, true));
+                if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("下载历史为空");
                 List<DownloadHistoryEntry> list = NewJson().Deserialize<List<DownloadHistoryEntry>>(text);
-                if (list != null) entries = list;
+                if (list == null || list.Exists(e => e == null))
+                    throw new InvalidDataException("下载历史格式无效");
+                entries = list;
             }
-            catch { entries = new List<DownloadHistoryEntry>(); }
+            catch (FileNotFoundException) { /* No saved history yet. */ }
+            catch (Exception ex)
+            {
+                // Keep unreadable/corrupt history untouched for manual recovery.
+                historyWritable = false;
+                LocalStateFiles.Report("读取下载历史（原文件已保留，本次会话停止写入）", ex);
+            }
         }
 
         public static int Count
@@ -1308,21 +1428,16 @@ namespace Shijie
 
         static void WriteHistory()
         {
+            if (!historyWritable) return;
             try
             {
-                string path = HistoryPath;
                 string json = NewJson().Serialize(entries);
-                string tmp = path + ".tmp";
-                File.WriteAllText(tmp, json, new UTF8Encoding(false));
-                if (File.Exists(path))
-                {
-                    try { File.Replace(tmp, path, null); return; }
-                    catch { }
-                    try { File.Delete(path); } catch { }
-                }
-                try { File.Move(tmp, path); } catch { }
+                LocalStateFiles.WriteAtomically(HistoryPath, json, new UTF8Encoding(false));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LocalStateFiles.Report("保存下载历史（保留上次成功保存的记录）", ex);
+            }
         }
 
         public static string FindExisting(string id, string title)
@@ -1454,7 +1569,7 @@ namespace Shijie
         readonly TextBox txtLog = new TextBox();
         RoundedCard cardUrl, cardPreview, cardSetup, cardRun, cardChart, cardLog;
         HeaderStrip header;
-        Panel body;
+        Panel body, bodyContent;
         Label[] cardLabels;
 
         // 暂停/继续：挂起 yt-dlp 进程（含并行槽位里所有子进程），不是中断。
@@ -1526,7 +1641,7 @@ namespace Shijie
             ClientSize = new Size(940, 860);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Microsoft YaHei UI", 9F);
-            MinimumSize = new Size(880, 760);
+            MinimumSize = new Size(880, 600);
             BackColor = Theme.Edge;   // 无边框窗体：四周 1px 露出的就是这个颜色，当作外描边
             DoubleBuffered = true;
             FormBorderStyle = FormBorderStyle.None;   // 系统标题栏在 Win10 上改不了颜色（被强调色覆盖），直接自绘
@@ -1539,6 +1654,11 @@ namespace Shijie
             body.SetBounds(1, 61, 938, 798);
             body.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             body.BackColor = Theme.Bg;   // 无边框窗体靠 header 的渐变和卡片自证边界
+            body.AutoScroll = true;
+            bodyContent = new Panel();
+            bodyContent.SetBounds(0, 0, 938, 798);
+            bodyContent.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            bodyContent.BackColor = Theme.Bg;
 
             // 先铺背景卡片（圆角渐变底），再把真正的控件叠上去
             cardUrl = NewCard(10, 10, 920, 52, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right);
@@ -1712,7 +1832,7 @@ namespace Shijie
             cardLog.Padding = new Padding(14, 28, 14, 12);
             txtLog.Multiline = true;
             txtLog.ReadOnly = true;
-            txtLog.ScrollBars = ScrollBars.None;
+            txtLog.ScrollBars = ScrollBars.Vertical;
             txtLog.BorderStyle = BorderStyle.None;
             txtLog.Dock = DockStyle.Fill;
             txtLog.BackColor = Color.FromArgb(12, 17, 25);
@@ -1721,9 +1841,13 @@ namespace Shijie
             txtLog.WordWrap = true;
             cardLog.Controls.AddRange(new Control[] { ll, txtLog });
 
-            body.Controls.AddRange(new Control[] { cardUrl, cardPreview, cardSetup, cardRun, cardChart, cardLog });
+            bodyContent.Controls.AddRange(new Control[] { cardUrl, cardPreview, cardSetup, cardRun, cardChart, cardLog });
+            body.Controls.Add(bodyContent);
             body.Paint += delegate(object s2, PaintEventArgs pe) { Theme.DrawWall(pe.Graphics, (Control)s2); };
+            bodyContent.Paint += delegate(object s2, PaintEventArgs pe) { Theme.DrawWall(pe.Graphics, (Control)s2); };
             Controls.AddRange(new Control[] { body, header });
+            body.SizeChanged += delegate { LayoutScrollableBody(); };
+            LayoutScrollableBody();
 
             header.PickBgHandler = PickBackground;
             header.ClearBgHandler = ClearBackground;
@@ -1767,29 +1891,66 @@ namespace Shijie
             BuildWall();
         }
 
+        // The inner layout must always be tall enough for every card.
+        void LayoutScrollableBody()
+        {
+            int height = Math.Max(798, body.Height);
+            int width = Math.Max(1, body.Width - (height > body.Height ? SystemInformation.VerticalScrollBarWidth : 0));
+            bodyContent.Size = new Size(width, height);
+        }
+
         // ── 自定义背景图：路径存 ui.cfg，启动时读；选图后立刻重合成并整窗重绘 ──
         string UiCfgPath { get { return Path.Combine(Application.StartupPath, "ui.cfg"); } }
+        bool uiPrefsWritable = true;
 
         void LoadUiPrefs()
         {
             try
             {
-                if (!File.Exists(UiCfgPath)) return;
-                string[] lines = File.ReadAllLines(UiCfgPath, Encoding.UTF8);
+                string[] lines = File.ReadAllLines(UiCfgPath, new UTF8Encoding(false, true));
+                string pendingPath = Theme.WallPath;
+                int pendingMode = Theme.BgMode;
+                bool foundPath = false, foundMode = false;
                 for (int i = 0; i < lines.Length; i++)
                 {
                     string ln = lines[i];
-                    if (ln.StartsWith("bg=")) Theme.WallPath = ln.Substring(3).Trim();
-                    if (ln.StartsWith("bgmode=")) { int m; if (int.TryParse(ln.Substring(7).Trim(), out m)) Theme.BgMode = m < 0 ? 0 : (m > 2 ? 2 : m); }
+                    if (string.IsNullOrWhiteSpace(ln)) continue;
+                    if (ln.StartsWith("bg=") && !foundPath) { pendingPath = ln.Substring(3).Trim(); foundPath = true; }
+                    else if (ln.StartsWith("bgmode=") && !foundMode)
+                    {
+                        int mode;
+                        if (!int.TryParse(ln.Substring(7).Trim(), out mode))
+                            throw new InvalidDataException("背景模式无效");
+                        pendingMode = Math.Max(0, Math.Min(2, mode));
+                        foundMode = true;
+                    }
+                    else throw new InvalidDataException("界面配置格式无效");
                 }
+                if (!foundPath || !foundMode) throw new InvalidDataException("界面配置不完整");
+                Theme.WallPath = pendingPath;
+                Theme.BgMode = pendingMode;
             }
-            catch { }
+            catch (FileNotFoundException) { /* No saved preferences yet. */ }
+            catch (Exception ex)
+            {
+                uiPrefsWritable = false;
+                LocalStateFiles.Report("读取界面配置（原文件已保留，本次会话停止写入）", ex);
+                MessageBox.Show("无法读取界面配置，原文件已保留。当前会话的背景设置将不会保存。", "视界下载器", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         void SaveUiPrefs()
         {
-            try { File.WriteAllText(UiCfgPath, "bg=" + Theme.WallPath + "\r\n" + "bgmode=" + Theme.BgMode + "\r\n", Encoding.UTF8); }
-            catch { }
+            if (!uiPrefsWritable) return;
+            try
+            {
+                LocalStateFiles.WriteAtomically(UiCfgPath, "bg=" + Theme.WallPath + "\r\n" + "bgmode=" + Theme.BgMode + "\r\n", Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                LocalStateFiles.Report("保存界面配置", ex);
+                MessageBox.Show("背景设置已应用于本次会话，但未能保存到磁盘。原配置不会被删除。", "视界下载器", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         void BuildWall()
@@ -2141,7 +2302,7 @@ namespace Shijie
             if (silent > 15 && !stallNotified)
             {
                 stallNotified = true;
-                lblStatus.Text = "等待网络数据…（已 " + (int)silent + " 秒无新进度，下载未中断）";
+                lblStatus.Text = "暂无新进度（" + (int)silent + " 秒），原因尚未确认";
                 StreamLog("STALL " + (int)silent + "s 无进度行");
                 Log("等待网络数据…（" + (int)silent + " 秒没有新数据，CDN/代理在卡）");
             }
@@ -3361,12 +3522,12 @@ namespace Shijie
             {
                 stopArmed = false;
                 bar.Value = 100;
-                lblStatus.Text = "已按请求终止 ✓（在跑的 " + okCount + " 个都已完成，剩余不再下载）";
+                lblStatus.Text = "已按请求终止（成功 " + okCount + " 个，失败 " + failCount + " 个）";
                 Log("并行下载：在跑的条目已完成，按请求终止");
                 return;
             }
             bar.Value = 100;
-            lblStatus.Text = "下载完成 ✓（成功 " + okCount + " 个，失败 " + failCount + " 个）";
+            lblStatus.Text = (failCount == 0 ? "处理结束" : "处理结束（有失败）") + "：成功 " + okCount + " 个，失败 " + failCount + " 个";
             Log("并行下载结束：成功 " + okCount + " 个，失败 " + failCount + " 个");
         }
 
@@ -3799,12 +3960,12 @@ namespace Shijie
             btnPause.Text = p ? "继续任务" : "暂停任务";
             if (p)
             {
-                lblStatus.Text = "已暂停（挂起 " + affected + " 个进程）——点「继续任务」恢复，或点「终止任务」结束（已下部分会续传）";
+                lblStatus.Text = affected == 0 ? "暂停请求未获确认（请查看日志）" : "暂停请求已发出（确认 " + affected + " 个进程，其他状态请查看日志）";
                 Log("已暂停：挂起 " + affected + " 个进程");
             }
             else
             {
-                lblStatus.Text = "已继续（恢复 " + affected + " 个进程）";
+                lblStatus.Text = affected == 0 ? "恢复请求未获确认（请查看日志）" : "恢复请求已发出（确认 " + affected + " 个进程，其他状态请查看日志）";
                 Log("已继续：恢复 " + affected + " 个进程");
             }
         }

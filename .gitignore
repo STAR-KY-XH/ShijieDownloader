@@ -15,3 +15,6 @@ Shijie/thumb_tmp.jpg
 Shijie/ui.cfg
 Shijie/tools/
 Shijie/Shijie.exe
+# Generated copies from the local build; source notices remain tracked at repo root.
+Shijie/LICENSE
+Shijie/THIRD_PARTY_NOTICES.md

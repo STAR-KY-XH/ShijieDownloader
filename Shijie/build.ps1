@@ -1,6 +1,12 @@
 param([string]$LauncherOut = '')
 $ErrorActionPreference = 'Stop'
-$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if ([string]::IsNullOrWhiteSpace($env:WINDIR)) {
+    throw 'This build requires Windows and the 64-bit .NET Framework compiler.'
+}
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not (Test-Path -LiteralPath $csc -PathType Leaf)) {
+    throw ('Compiler not found: ' + $csc + '. Verify the Windows .NET Framework installation.')
+}
 $proj = Split-Path -Parent $MyInvocation.MyCommand.Path
 $icon = Join-Path $proj 'icon.ico'
 $manifest = Join-Path $proj 'app.manifest'
@@ -9,6 +15,25 @@ $manifest = Join-Path $proj 'app.manifest'
 $out = Join-Path $proj 'Shijie.exe'
 $wv2Core = Join-Path $proj 'wv2\Microsoft.Web.WebView2.Core.dll'
 $wv2Win = Join-Path $proj 'wv2\Microsoft.Web.WebView2.WinForms.dll'
+$repo = Split-Path -Parent $proj
+$sourceLicense = Join-Path $repo 'LICENSE'
+$sourceNotices = Join-Path $repo 'THIRD_PARTY_NOTICES.md'
+$requiredInputs = @(
+    $icon
+    $manifest
+    (Join-Path $proj 'Program.cs')
+    $wv2Core
+    $wv2Win
+    (Join-Path $proj 'wv2\x64\WebView2Loader.dll')
+    (Join-Path $proj 'wv2\x86\WebView2Loader.dll')
+    $sourceLicense
+    $sourceNotices
+)
+foreach ($required in $requiredInputs) {
+    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+        throw ('Missing required build file: ' + $required)
+    }
+}
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ "/out:$out" `
     /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `
     /reference:System.Web.Extensions.dll "/reference:$wv2Core" "/reference:$wv2Win" `
@@ -43,3 +68,9 @@ if (Test-Path -LiteralPath $launcherSrc) {
     if ($LASTEXITCODE -ne 0) { throw "build failed: Launcher.cs, exit $LASTEXITCODE" }
     Write-Host "OK: $LauncherOut"
 }
+
+# Keep project terms alongside the app when it is distributed without the repository root.
+# The third-party template is not a completed redistribution notice.
+Copy-Item -LiteralPath $sourceLicense -Destination (Join-Path $proj 'LICENSE') -Force
+Copy-Item -LiteralPath $sourceNotices -Destination (Join-Path $proj 'THIRD_PARTY_NOTICES.md') -Force
+Write-Warning 'Before release, verify third-party versions and redistribution terms, then complete THIRD_PARTY_NOTICES.md.'
