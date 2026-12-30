@@ -18,7 +18,16 @@ namespace Shijie
 
     internal static class Backend
     {
-        public static readonly string AppDir = Path.GetDirectoryName(typeof(Backend).Assembly.Location);
+        public static readonly string AppDir = ResolveAppDir();
+
+        static string ResolveAppDir()
+        {
+            string location = typeof(Backend).Assembly.Location;
+            if (!string.IsNullOrEmpty(location)) return Path.GetDirectoryName(location);
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            if (string.IsNullOrEmpty(baseDir)) return "";
+            return baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
         public static string ToolsDir { get { return Path.Combine(AppDir, "tools"); } }
         public static string ExePath { get { return Path.Combine(ToolsDir, "yt-dlp.exe"); } }
         public static string FfmpegPath { get { return Path.Combine(ToolsDir, "ffmpeg.exe"); } }

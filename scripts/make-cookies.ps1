@@ -33,7 +33,7 @@ $env:PYTHONUNBUFFERED = '1'
 & $exe --proxy http://127.0.0.1:7890 --cookies-from-browser "edge:Profile 1" --cookies $out --skip-download --print "%(title)s" $testUrl
 if ($LASTEXITCODE -ne 0) {
     Write-Host '' -ForegroundColor Red
-    Write-Host '导出失败。常见原因：新版 Edge 的 cookie 加密（App-Bound Encryption）解不开。' -ForegroundColor Red
+    Write-Host '导出失败。常见原因：新版 Edge 的 cookie 保护（App-Bound Encryption）解不开。' -ForegroundColor Red
     Write-Host '替代方案：在 Edge 装扩展 “Get cookies.txt LOCALLY”，登录 YouTube 后导出，' -ForegroundColor Yellow
     Write-Host "把文件保存为：$out" -ForegroundColor Yellow
     exit 1

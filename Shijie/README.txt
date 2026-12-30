@@ -25,7 +25,7 @@
         路径：cookies.txt
         —— 浏览器开着也能读，登录态最完整；
      ② 没有这个文件才退回读 Edge 自带的 cookie（勾「使用登录 Cookie」时），
-        而且必须**完全退出 Edge**（托盘也退），新版 Edge 的加密还经常解不开。
+        而且必须**完全退出 Edge**（托盘也退），新版 Edge 的凭据保护还经常解不开。
 
    怎么导出 ①（一次性，两分钟）：
      a. Edge 打开 https://microsoftedge.microsoft.com/addons 搜索并安装扩展
