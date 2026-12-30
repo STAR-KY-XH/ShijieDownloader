@@ -1,7 +1,7 @@
 // 通过 Edge 的 CDP 端口读取已解密的 Cookie，导出 Netscape cookies.txt
 // 用法: node cdp-cookies.js <port> <outFile>
 const port = process.argv[2] || '9333';
-const out = process.argv[3] || 'G:\\大肥鱼\\downloader\\cookies.txt';
+const out = process.argv[3] || 'cookies.txt';
 const fs = require('fs');
 
 function getVersionUrl() {
@@ -41,7 +41,7 @@ async function main() {
   const want = cookies.filter(c => /(^|\.)(youtube\.com|google\.com|googlevideo\.com|youtu\.be)$/i.test(c.domain) ||
     /(^|\.)(youtube\.com|google\.com)$/i.test(c.domain));
 
-  const lines = ['# Netscape HTTP Cookie File', '# created by dafeiyu CDP exporter', ''];
+  const lines = ['# Netscape HTTP Cookie File', '# created by CDP exporter', ''];
   let n = 0;
   for (const c of want) {
     if (!c.name) continue;

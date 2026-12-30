@@ -12,7 +12,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace DafeiyuTube
+namespace Shijie
 {
     internal enum BackendKind { None, Exe, Python }
 

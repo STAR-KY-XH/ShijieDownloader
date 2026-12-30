@@ -17,7 +17,7 @@
 ## 构建
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File DafeiyuTube/build.ps1
+powershell -ExecutionPolicy Bypass -File Shijie/build.ps1
 ```
 
 ## 许可证

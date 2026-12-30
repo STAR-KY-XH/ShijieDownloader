@@ -22,7 +22,7 @@
    所以下载它必须带**登录态 Cookie**。程序现在的取用顺序是：
 
      ① 同级目录的 cookies.txt（浏览器扩展导出，推荐）
-        路径：G:\DafeiyuTools\downloader\cookies.txt
+        路径：cookies.txt
         —— 浏览器开着也能读，登录态最完整；
      ② 没有这个文件才退回读 Edge 自带的 cookie（勾「使用登录 Cookie」时），
         而且必须**完全退出 Edge**（托盘也退），新版 Edge 的加密还经常解不开。
@@ -31,7 +31,7 @@
      a. Edge 打开 https://microsoftedge.microsoft.com/addons 搜索并安装扩展
         「Get cookies.txt LOCALLY」；
      b. 登录 youtube.com（要能正常看视频），点扩展图标 → Export / 导出；
-     c. 把导出的文件另存为 G:\DafeiyuTools\downloader\cookies.txt（Netscape 格式，别改名）；
+     c. 把导出的文件另存为 cookies.txt（Netscape 格式，别改名）；
      d. 回到本程序直接下载即可，程序会自动带 `--cookies`，不用再关浏览器。
 
 2) 如果你有代理，程序会自动读环境变量 HTTPS_PROXY / HTTP_PROXY，也会读 Windows 系统代理

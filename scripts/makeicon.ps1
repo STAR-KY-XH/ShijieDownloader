@@ -1,6 +1,6 @@
 ﻿param(
     [string]$Src = Join-Path $PSScriptRoot 'icon-preview.png',
-    [string]$Out = Join-Path $PSScriptRoot 'DafeiyuTube\icon.ico'
+    [string]$Out = Join-Path $PSScriptRoot 'Shijie\icon.ico'
 )
 Add-Type -AssemblyName System.Drawing
 $base = [System.Drawing.Image]::FromFile($Src)

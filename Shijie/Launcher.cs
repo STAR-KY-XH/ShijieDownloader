@@ -17,12 +17,12 @@ static class Launcher
     static void Main()
     {
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-        string target = Path.Combine(Path.Combine(baseDir, "DafeiyuTube"), "Shijie.exe");
+        string target = Path.Combine(Path.Combine(baseDir, "Shijie"), "Shijie.exe");
         if (!File.Exists(target))
             target = Path.Combine(baseDir, "Shijie.exe");
         if (!File.Exists(target))
         {
-            MessageBox.Show("找不到 Shijie.exe。\r\n请把本启动器放在下载器目录下（与 DafeiyuTube 文件夹同级）。",
+            MessageBox.Show("找不到 Shijie.exe。\r\n请把本启动器放在下载器目录下（与 Shijie 文件夹同级）。",
                 "视界下载器", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }

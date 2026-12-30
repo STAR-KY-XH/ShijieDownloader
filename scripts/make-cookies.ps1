@@ -1,11 +1,11 @@
 ﻿# 视界下载器 · YouTube Cookie 导出工具
 # 用途：完全退出 Edge 后，从 Edge(Profile 1) 导出 YouTube 登录态到 cookies.txt
-#       下载器（DafeiyuTube）会自动读取 ..\cookies.txt，从此不再受 "Sign in to confirm you're not a bot" 影响
+#       下载器（Shijie）会自动读取 ..\cookies.txt，从此不再受 "Sign in to confirm you're not a bot" 影响
 # 用法：右键「使用 PowerShell 运行」，或在 pwsh 里执行  .\make-cookies.ps1
 
 $ErrorActionPreference = 'Stop'
 $root   = Split-Path -Parent $MyInvocation.MyCommand.Path
-$exe    = Join-Path $root 'DafeiyuTube\tools\yt-dlp.exe'
+$exe    = Join-Path $root 'Shijie\tools\yt-dlp.exe'
 $out    = Join-Path $root 'cookies.txt'
 $db     = 'C:\Users\STAR-KY-XH\AppData\Local\Microsoft\Edge\User Data\Profile 1\Network\Cookies'
 $testUrl = 'https://www.youtube.com/watch?v=MR76Lhnan1s'
